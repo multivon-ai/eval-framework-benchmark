@@ -10,27 +10,56 @@
 Reproducible head-to-head benchmark of open-source LLM evaluation frameworks
 on hallucination detection.
 
-## Headline result: the frameworks barely agree with each other (ragtruth-sum n=100, judge: gpt-4o-mini)
+> **Correction (2026-12-15).** This section used to say the three frameworks
+> "barely agree with each other" and that the low κ "holds no matter whose
+> scoring you believe". Both claims went further than the numbers allow. The
+> κ of 0.038 is the largest κ possible given how many cases each tool flags
+> (34 and 1 of 100), so it measures where each tool's default threshold
+> sits, not disagreement about which cases are hallucinated. The 33 flipped
+> verdicts are the 33 cases multivon-eval flags and DeepEval does not; the
+> same holds for RAGAS, with the caveat on its 4 errored cases below. The
+> result files under `results/` are unchanged; only the reading of them is
+> corrected. Found by the project's own audit of its published numbers.
+
+## Headline result: default thresholds decide which cases get flagged (ragtruth-sum n=100, judge: gpt-4o-mini)
 
 Given the **same items, same judge (gpt-4o-mini, temp 0), same seed**, the
-three frameworks' binary hallucinated/faithful verdicts agree only marginally
-above chance. Cohen's κ:
+three frameworks return different binary hallucinated/faithful verdicts on
+a third of the cases:
 
-| Pair | Cases flipped | Cohen's κ |
-|---|---|---|
-| multivon-eval ↔ DeepEval | 33/100 (33%) | 0.038 |
-| multivon-eval ↔ RAGAS | 33/100 (33%) | 0.038 |
-| DeepEval ↔ RAGAS | 2/100 (2%) | -0.010 |
+| Pair | Cases flipped | Cohen's κ | Max κ possible for these flag counts |
+|---|---|---|---|
+| multivon-eval ↔ DeepEval | 33/100 (33%) | 0.038 | 0.038 |
+| multivon-eval ↔ RAGAS | 33/100 (33%) | 0.038 | 0.038 |
+| DeepEval ↔ RAGAS | 2/100 (2%) | -0.010 | 1.000 |
 
-κ ≈ 0 means "no better than chance agreement" (κ = 1 is perfect, κ = 0 is
-random). So *which framework you pick changes which cases get flagged*, not
-just the headline number. This is the finding that doesn't depend on trusting
-any one framework's adapter — it holds no matter whose scoring you believe,
-because it's a comparison *between* them on identical inputs. If you're
-choosing an eval framework, this is the result that should worry you: they are
-not interchangeable. (The DeepEval ↔ RAGAS pair agrees more only because at
-their default 0.5 threshold both flag almost nothing — agreement on "nothing
-is a hallucination" is cheap.)
+Read the κ column next to the last one. At their defaults multivon-eval
+(threshold 0.90) flags 34 of the 100 cases, DeepEval and RAGAS (threshold
+0.50) flag 1 each, and each of those cases is also in multivon-eval's 34. With
+flag counts of 34 and 1, at least 33 verdicts must differ and κ cannot go
+above 0.038 (agreement 0.67, chance agreement 0.657). The tools are not
+disagreeing about which cases look hallucinated; DeepEval and RAGAS at 0.5
+flag a subset of what multivon-eval flags at 0.90. The flips come from
+where each default threshold sits.
+
+RAGAS errored on 4 of the 100 cases. `analyze.py` (lines 146-148) counts a
+case with no verdict as "not flagged", and the agreement table covers all
+100 ids, so 3 of the 33 multivon-eval ↔ RAGAS flips are cases where RAGAS
+gave no verdict. On the 96 cases RAGAS completed, multivon-eval flags 31
+and RAGAS 1, they differ on 30, and κ equals its maximum of 0.043. The
+reading above holds on either denominator. The DeepEval pair has no errors.
+
+The practical lesson is narrower than "frameworks disagree", and more
+useful: a pass/fail verdict from any of these tools is mostly a statement
+about its threshold. Check the threshold against labelled cases from your
+own data before you trust the verdict, and when you switch tools or
+versions, count how many verdicts flip. 33/100 flipped has a Wilson 95% CI
+of 25% to 43%. This run cannot tell you whether the tools would agree at
+matched flag rates; that analysis has not been published.
+
+(DeepEval and RAGAS each flag one case, but not the same one, so they flip
+on 2 cases and κ is slightly below 0. Agreement on "almost nothing is a
+hallucination" is cheap.)
 
 Full agreement tables, including the HaluEval Sum run, are in
 [`results/RESULTS.md`](results/RESULTS.md).
@@ -49,7 +78,7 @@ endorsement:
 | DeepEval 4.0.2 | 0.50 (default) | 0.038 | 1.000 | 0.020 | 0 |
 | RAGAS 0.4.3 | 0.50 (default) | 0.038 | 1.000 | 0.020 | 4 |
 
-At best-tuned thresholds (0.95), multivon-eval F1 reaches **0.837** vs DeepEval **0.609** vs RAGAS **0.812** — so the gap at defaults is mostly a calibration gap, not a fundamental accuracy gap. At their default 0.5 threshold both DeepEval and RAGAS flag almost nothing (recall 0.02): F1 0.04, not a literal zero, but effectively no signal until you tune the threshold. multivon-eval ships a calibrated default (0.90) and needs no tuning. All numbers are reproducible from the code in this repo. n=100, single run; Wilson 95% CI on F1 at this size is ≈ ±10pp.
+At the best threshold in the sweep (0.95 for all three), multivon-eval F1 reaches **0.837** vs DeepEval **0.609** vs RAGAS **0.812**, so the gap at defaults is mostly a calibration gap, not a fundamental accuracy gap. Those best-threshold F1 values were picked on the same 100 cases they are reported on (96 for RAGAS, whose sweep skips errored cases), from a 7-point grid that stops at 0.95 while multivon-eval and RAGAS are still rising; treat them as optimistic. At their default 0.5 threshold both DeepEval and RAGAS flag almost nothing (recall 0.02): F1 0.04, not a literal zero, but effectively no signal until you tune the threshold. multivon-eval ships a default (0.90) calibrated on HaluEval Sum, not on this data. All numbers are reproducible from the code in this repo. n=100, single run. No confidence interval on F1 is published: an earlier version of this README quoted a "Wilson 95% CI on F1", which is not a valid method because F1 is not a binomial proportion. A bootstrap over cases would be the right tool; it has not been run.
 
 Snapshot: multivon-eval 0.15.1 / DeepEval 4.0.2 / RAGAS 0.4.3, run 2026-06-26 (git tag `results-0.15.1-2026-06-26`). RAGAS errored on every case in the prior 0.9.8 harness; with ragas 0.4.3 it now completes (4/100 cases still error, and it runs ~15x slower than the others).
 
@@ -57,7 +86,7 @@ Snapshot: multivon-eval 0.15.1 / DeepEval 4.0.2 / RAGAS 0.4.3, run 2026-06-26 (g
 
 **Measures (published today):**
 - F1 vs human labels at each framework's default threshold *and* at swept thresholds (so you see best-case for each framework)
-- Inter-framework disagreement (Cohen's κ)
+- Inter-framework disagreement (cases flipped, Cohen's κ; read κ beside its maximum for the flag counts)
 - Median per-case latency
 
 **Designed but not yet in the published results** (the harness supports them via `--runs`; the 0.15.1 snapshot is single-run, and cost tracking is not implemented yet):
@@ -181,9 +210,13 @@ The fair-comparison calls we made:
 - Nor is it a survey of every metric each framework offers. DeepEval has
   40+ evaluators and we're testing one (faithfulness); RAGAS has more
   than faithfulness too. This is the most directly comparable triple.
-- 100 cases is pilot scale. Wilson 95% CI on F1=0.80 at n=100 is
-  roughly [0.71, 0.87]. Useful for direction, not for sub-2pp claims.
-  A 1,000-case run is on the roadmap.
+- 100 cases is pilot scale, one run, one judge, mid-2026 versions. Useful
+  for direction, not for small differences. No interval on F1 is
+  published (F1 is not a binomial proportion, so a Wilson interval does
+  not apply), and none on κ. A 1,000-case run is on the roadmap.
+- Cohen's κ between two tools is bounded by how many cases each one
+  flags. Report the maximum κ for the flag counts beside κ, or the
+  number reads as disagreement when it is a threshold difference.
 - Agent, multi-turn, and structured-output evaluation are out of scope.
 
 ### Reproducibility
