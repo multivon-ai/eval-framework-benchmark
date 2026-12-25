@@ -15,7 +15,8 @@ on hallucination detection.
 > scoring you believe". Both claims went further than the numbers allow. The
 > κ of 0.038 is the largest κ possible given how many cases each tool flags
 > (34 and 1 of 100), so it measures where each tool's default threshold
-> sits, not disagreement about which cases are hallucinated. The 33 flipped
+> sits; with one flag per tool it says little about how the tools rank the
+> other cases. The 33 flipped
 > verdicts are the 33 cases multivon-eval flags and DeepEval does not; the
 > same holds for RAGAS, with the caveat on its 4 errored cases below. The
 > result files under `results/` are unchanged; only the reading of them is
@@ -37,12 +38,13 @@ Read the κ column next to the last one. At their defaults multivon-eval
 (threshold 0.90) flags 34 of the 100 cases, DeepEval and RAGAS (threshold
 0.50) flag 1 each, and each of those cases is also in multivon-eval's 34. With
 flag counts of 34 and 1, at least 33 verdicts must differ and κ cannot go
-above 0.038 (agreement 0.67, chance agreement 0.657). The tools are not
-disagreeing about which cases look hallucinated; DeepEval and RAGAS at 0.5
-flag a subset of what multivon-eval flags at 0.90. The flips come from
-where each default threshold sits.
+above 0.038 (agreement 0.67, chance agreement 0.657). At these defaults
+the tools do not disagree about which cases are flagged: DeepEval and RAGAS
+at 0.5 each flag one case that multivon-eval also flags at 0.90. One flag
+per tool is too few to say how they would rank the rest. The flips come
+from where each default threshold sits.
 
-RAGAS errored on 4 of the 100 cases. `analyze.py` (lines 146-148) counts a
+RAGAS errored on 4 of the 100 cases. `analyze_task()` in `analyze.py` counts a
 case with no verdict as "not flagged", and the agreement table covers all
 100 ids, so 3 of the 33 multivon-eval ↔ RAGAS flips are cases where RAGAS
 gave no verdict. On the 96 cases RAGAS completed, multivon-eval flags 31
@@ -77,6 +79,8 @@ endorsement:
 | **multivon-eval** 0.15.1 | 0.90 | **0.729** | 0.912 | 0.608 | 0 |
 | DeepEval 4.0.2 | 0.50 (default) | 0.038 | 1.000 | 0.020 | 0 |
 | RAGAS 0.4.3 | 0.50 (default) | 0.038 | 1.000 | 0.020 | 4 |
+
+All 100 cases; an errored case counts as not flagged.
 
 At the best threshold in the sweep (0.95 for all three), multivon-eval F1 reaches **0.837** vs DeepEval **0.609** vs RAGAS **0.812**, so the gap at defaults is mostly a calibration gap, not a fundamental accuracy gap. Those best-threshold F1 values were picked on the same 100 cases they are reported on (96 for RAGAS, whose sweep skips errored cases), from a 7-point grid that stops at 0.95 while multivon-eval and RAGAS are still rising; treat them as optimistic. At their default 0.5 threshold both DeepEval and RAGAS flag almost nothing (recall 0.02): F1 0.04, not a literal zero, but effectively no signal until you tune the threshold. multivon-eval ships a default (0.90) calibrated on HaluEval Sum, not on this data. All numbers are reproducible from the code in this repo. n=100, single run. No confidence interval on F1 is published: an earlier version of this README quoted a "Wilson 95% CI on F1", which is not a valid method because F1 is not a binomial proportion. A bootstrap over cases would be the right tool; it has not been run.
 
