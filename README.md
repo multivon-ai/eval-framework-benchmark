@@ -39,10 +39,12 @@ Read the κ column next to the last one. At their defaults multivon-eval
 0.50) flag 1 each, and each of those cases is also in multivon-eval's 34. With
 flag counts of 34 and 1, at least 33 verdicts must differ and κ cannot go
 above 0.038 (agreement 0.67, chance agreement 0.657). At these defaults
-the tools do not disagree about which cases are flagged: DeepEval and RAGAS
-at 0.5 each flag one case that multivon-eval also flags at 0.90. One flag
-per tool is too few to say how they would rank the rest. The flips come
-from where each default threshold sits.
+multivon-eval does not disagree with either of the other two about the
+cases they flag: DeepEval and RAGAS at 0.5 each flag one case that
+multivon-eval also flags at 0.90. Those two single flags are different
+cases, so DeepEval and RAGAS do disagree with each other (third row). One
+flag per tool is too few to say how they would rank the rest. The flips
+come from where each default threshold sits.
 
 RAGAS errored on 4 of the 100 cases. `analyze_task()` in `analyze.py` counts a
 case with no verdict as "not flagged", and the agreement table covers all
@@ -55,8 +57,10 @@ The practical lesson is narrower than "frameworks disagree", and more
 useful: a pass/fail verdict from any of these tools is mostly a statement
 about its threshold. Check the threshold against labelled cases from your
 own data before you trust the verdict, and when you switch tools or
-versions, count how many verdicts flip. 33/100 flipped has a Wilson 95% CI
-of 25% to 43%. This run cannot tell you whether the tools would agree at
+versions, count how many verdicts flip. For multivon-eval and DeepEval,
+33 of 100 flipped, Wilson 95% CI 25% to 43%. For multivon-eval and RAGAS,
+on the 96 cases RAGAS completed, 30 of 96 flipped, Wilson 95% CI 23% to
+41%. This run cannot tell you whether the tools would agree at
 matched flag rates; that analysis has not been published.
 
 (DeepEval and RAGAS each flag one case, but not the same one, so they flip
