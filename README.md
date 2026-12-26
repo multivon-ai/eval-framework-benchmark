@@ -60,7 +60,11 @@ own data before you trust the verdict, and when you switch tools or
 versions, count how many verdicts flip. For multivon-eval and DeepEval,
 33 of 100 flipped, Wilson 95% CI 25% to 43%. For multivon-eval and RAGAS,
 on the 96 cases RAGAS completed, 30 of 96 flipped, Wilson 95% CI 23% to
-41%. This run cannot tell you whether the tools would agree at
+41%. Both intervals treat the cases as independent, and they are not:
+the 100 cases come from 54 source documents, with up to 5 summaries of
+one document. Treating each document as a cluster widens both intervals
+by about 2 points at the low end: 23% to 43% for 33/100 and 21% to 41%
+for 30/96. This run cannot tell you whether the tools would agree at
 matched flag rates; that analysis has not been published.
 
 (DeepEval and RAGAS each flag one case, but not the same one, so they flip
