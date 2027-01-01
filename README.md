@@ -68,6 +68,12 @@ to 41% for 30/96. A bootstrap that resamples documents gives the same to
 within a point. This run cannot tell you whether the tools would agree at
 matched flag rates; that analysis has not been published.
 
+Every figure in this section and in the correction note above (flag
+counts, the RAGAS errored cases, κ and its maximum, the 96-case counts,
+the document count and all three kinds of interval) is recomputed by
+`python3 checks/kappa_correction.py`. It reads the run0 result files and
+the pilot dataset, writes nothing and calls no model.
+
 Full agreement tables, including the HaluEval Sum run, are in
 [`results/RESULTS.md`](results/RESULTS.md).
 
@@ -87,7 +93,7 @@ endorsement:
 
 All 100 cases; an errored case counts as not flagged.
 
-At the best threshold in the sweep (0.95 for all three), multivon-eval F1 reaches **0.837** vs DeepEval **0.609** vs RAGAS **0.812**, so the gap at defaults is mostly a calibration gap, not a fundamental accuracy gap. Those best-threshold F1 values were picked on the same 100 cases they are reported on (96 for RAGAS, whose sweep skips errored cases), from a 7-point grid that stops at 0.95 while all three are still rising; treat them as optimistic. At their default 0.5 threshold both DeepEval and RAGAS flag almost nothing (recall 0.02): F1 0.04, not a literal zero, but effectively no signal until you tune the threshold. multivon-eval ships a default (0.90) calibrated on HaluEval Sum, not on this data. All numbers are reproducible from the code in this repo. n=100, single run. No confidence interval on F1 is published: an earlier version of this README quoted a "Wilson 95% CI on F1", which is not a valid method because F1 is not a binomial proportion. A bootstrap that resamples source documents, not cases, would be the right tool; it has not been run.
+At the best threshold in the sweep (0.95 for all three), multivon-eval F1 reaches **0.837** vs DeepEval **0.609** vs RAGAS **0.812**, so the gap at defaults is mostly a calibration gap, not a fundamental accuracy gap. Those best-threshold F1 values were picked on the same 100 cases they are reported on (96 for RAGAS, whose sweep skips errored cases), from a 7-point grid that stops at 0.95 while all three are still rising; treat them as optimistic. At their default 0.5 threshold both DeepEval and RAGAS flag almost nothing (recall 0.02): F1 0.04, not a literal zero, but effectively no signal until you tune the threshold. multivon-eval ships a default (0.90) calibrated on HaluEval Sum, not on this data. `analyze.py` produces the accuracy numbers and the κ and flip counts in `results/RESULTS.md`; the κ maxima, the 96-case counts and the flip intervals in the headline section come from `checks/kappa_correction.py`. n=100, single run. No confidence interval on F1 is published: an earlier version of this README quoted a "Wilson 95% CI on F1", which is not a valid method because F1 is not a binomial proportion. A bootstrap that resamples source documents, not cases, would be the right tool; it has not been run.
 
 Snapshot: multivon-eval 0.15.1 / DeepEval 4.0.2 / RAGAS 0.4.3, run 2026-06-26 (git tag `results-0.15.1-2026-06-26`). RAGAS errored on every case in the prior 0.9.8 harness; with ragas 0.4.3 it now completes (4/100 cases still error, and it runs ~15x slower than the others).
 
